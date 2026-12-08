@@ -3,6 +3,7 @@
   import { brand } from "@/lib/brand";
   import { useNavigate } from "@/lib/navigate";
   import { createNote as persistNote, loadNotes } from "@/lib/notesStorage";
+  import { SvelteSet } from "svelte/reactivity";
 
   const navigate = useNavigate();
 
@@ -48,7 +49,7 @@
   }
 
   let notes = $state(loadNotes());
-  let freshIds = $state(new Set());
+  let freshIds = new SvelteSet();
   let query = $state("");
   let viewState = $state("ready");
   let blank = $state(false);
@@ -82,7 +83,7 @@
       return;
     }
     blank = false;
-    freshIds = new Set(freshIds).add(created.id);
+    freshIds.add(created.id);
     notes = [created, ...notes];
     if (viewState === "firstuse") viewState = "ready";
     draft = "";
