@@ -22,6 +22,31 @@ describe("App", () => {
     expect(container.textContent).toContain("My Notes");
   });
 
+  it("[AC-019] boots straight into My Notes with no sign-in, account, payment or billing step", async () => {
+    // A first-time visit to the app's root, with no prior route chosen.
+    go("/");
+    const { container } = render(App);
+    await tick();
+
+    // The router has no destination for "/", so it lands the user on My Notes directly.
+    expect(container.textContent).toContain("My Notes");
+    expect(screen.getByLabelText("Note text")).toBeInTheDocument();
+
+    // Nothing in the shell asks the user to sign in, create an account or pay: there is no
+    // password field, and no control inviting them into such a step.
+    expect(container.querySelector("input[type='password']")).toBeNull();
+    const controls = [...container.querySelectorAll("button, a, [role='button']")] as HTMLElement[];
+    for (const control of controls) {
+      const label = control.textContent ?? "";
+      expect(label).not.toMatch(/sign[\s-]?in/i);
+      expect(label).not.toMatch(/log[\s-]?in/i);
+      expect(label).not.toMatch(/sign[\s-]?up/i);
+      expect(label).not.toMatch(/create account/i);
+      expect(label).not.toMatch(/pay now|payment|checkout/i);
+      expect(label).not.toMatch(/billing/i);
+    }
+  });
+
   it("[AC-017] on a mobile viewport, the menu stacks above the content and never scrolls the whole page sideways", async () => {
     setViewport(375);
     go("/notes");

@@ -1,3 +1,10 @@
 """The application's URLs: one per path the approved API spec declares."""
 
-urlpatterns = []
+from django.urls import path
+
+from app.api.api import healthz, root
+
+urlpatterns = [
+    path("", root),
+    path("healthz", healthz),
+]
