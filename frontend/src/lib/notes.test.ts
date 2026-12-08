@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createNote, deleteNote, loadNotes, stripFormatting, updateNote } from "./notes";
+import {
+  createNote,
+  deleteNote,
+  loadNotes,
+  searchNotes,
+  stripFormatting,
+  updateNote,
+} from "./notes";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -69,9 +76,68 @@ describe("notes storage", () => {
     expect(loadNotes()[0].content).toBe("edited text");
   });
 
-  it("deletes a note from storage", () => {
+  it("[AC-012] deletes a note from storage so it is no longer kept on the device", () => {
     const note = createNote("to be removed")!;
     deleteNote(note.id);
     expect(loadNotes()).toHaveLength(0);
+  });
+
+  it("[AC-012] removes only the deleted note, leaving the others as they were", () => {
+    const kept = createNote("keep this one")!;
+    const removed = createNote("remove this one")!;
+
+    deleteNote(removed.id);
+
+    const stored = loadNotes();
+    expect(stored).toHaveLength(1);
+    expect(stored[0].id).toBe(kept.id);
+    expect(stored[0].content).toBe("keep this one");
+  });
+
+  it("[AC-013] leaves every note untouched when no deletion is made", () => {
+    const note = createNote("unchanged note")!;
+
+    // "Cancel" at the storage level is simply never calling deleteNote: the note's
+    // content and timestamps are exactly as they were saved.
+    const stored = loadNotes();
+
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toEqual(note);
+  });
+
+  it("[AC-009] returns only the notes whose text contains the typed word, as a simple match", () => {
+    const all = [
+      createNote("Dentist moved to Thursday 15:30")!,
+      createNote("Pick up train tickets at the station")!,
+      createNote("Car tyres need checking before the trip")!,
+    ];
+
+    const matches = searchNotes(all, "train");
+
+    expect(matches).toHaveLength(1);
+    expect(matches[0].content).toBe("Pick up train tickets at the station");
+  });
+
+  it("[AC-009] matches are case-insensitive and look anywhere in the content, not just the start", () => {
+    const all = [createNote("Deposit due at the end of month")!, createNote("Walk the dog")!];
+
+    const matches = searchNotes(all, "DEPOSIT");
+
+    expect(matches).toHaveLength(1);
+    expect(matches[0].content).toBe("Deposit due at the end of month");
+  });
+
+  it("[AC-010] returns the full list again once the search term is cleared", () => {
+    const all = [createNote("first note")!, createNote("second note")!];
+
+    expect(searchNotes(all, "first")).toHaveLength(1);
+    expect(searchNotes(all, "")).toHaveLength(2);
+    expect(searchNotes(all, "   ")).toHaveLength(2);
+  });
+
+  it("[AC-011] returns no notes when nothing contains the typed text", () => {
+    const all = [createNote("Dentist appointment")!, createNote("Grocery list")!];
+
+    expect(searchNotes(all, "spaceship")).toHaveLength(0);
   });
 });

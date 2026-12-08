@@ -38,6 +38,23 @@ describe("notesStorage (US-007)", () => {
     expect(loadNotes()).toHaveLength(0);
   });
 
+  it("[AC-012] a confirmed deletion removes the note from local storage for good", () => {
+    const note = createNote("will be deleted")!;
+
+    deleteNote(note.id);
+
+    expect(loadNotes()).toHaveLength(0);
+    const raw = JSON.parse(window.localStorage.getItem("notes") as string);
+    expect(raw).toHaveLength(0);
+  });
+
+  it("[AC-013] storage is untouched when a deletion is cancelled before it happens", () => {
+    const note = createNote("kept note")!;
+
+    // Cancelling means deleteNote is simply never called for this note.
+    expect(loadNotes()).toEqual([note]);
+  });
+
   it("[AC-015] creating a note writes it into this browser's local storage, under this app's own key", () => {
     const note = createNote("Buy stamps")!;
 

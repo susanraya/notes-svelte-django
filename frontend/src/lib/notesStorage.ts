@@ -11,4 +11,11 @@
 // to, re-exporting the same localStorage-backed implementation rather than keeping a
 // second copy of it.
 export type { Note } from "./notes";
-export { createNote, deleteNote, loadNotes, stripFormatting, updateNote } from "./notes";
+export {
+  createNote,
+  deleteNote,
+  loadNotes,
+  searchNotes,
+  stripFormatting,
+  updateNote,
+} from "./notes";
