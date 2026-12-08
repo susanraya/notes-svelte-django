@@ -7,7 +7,7 @@
     deleteNote as persistDelete,
     loadNotes,
     updateNote as persistUpdate,
-  } from "@/lib/notes";
+  } from "@/lib/notesStorage";
 
   const navigate = useNavigate();
 

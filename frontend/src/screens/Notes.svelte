@@ -2,7 +2,7 @@
   import { Badge, Button, Empty, Icon, Input, Label, Textarea } from "@/lib/ui";
   import { brand } from "@/lib/brand";
   import { useNavigate } from "@/lib/navigate";
-  import { createNote as persistNote, loadNotes } from "@/lib/notes";
+  import { createNote as persistNote, loadNotes } from "@/lib/notesStorage";
 
   const navigate = useNavigate();
 
