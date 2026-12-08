@@ -2,6 +2,7 @@
   import { Button, Empty, Icon, Label, Separator, Textarea } from "@/lib/ui";
   import { brand } from "@/lib/brand";
   import { useNavigate } from "@/lib/navigate";
+  import { location } from "@/lib/router.svelte";
   import {
     createNote as persistNote,
     deleteNote as persistDelete,
@@ -10,6 +11,14 @@
   } from "@/lib/notesStorage";
 
   const navigate = useNavigate();
+
+  // AC-008: the note this screen opens is the one the user selected on the list,
+  // carried here as the trailing id segment of the route (e.g. "/note/<id>").
+  // No id in the path (e.g. the bare "/note" link) falls back to the most recent note.
+  function idFromPath(path) {
+    const parts = path.split("/").filter(Boolean);
+    return parts.length > 1 && parts[0] === "note" ? parts[1] : "";
+  }
 
   const MONTHS = [
     "Jan",
@@ -54,7 +63,14 @@
 
   let notes = $state(loadNotes());
 
-  let activeId = $state(notes[0]?.id ?? "");
+  let activeId = $state(idFromPath(location.path) || (notes[0]?.id ?? ""));
+
+  // Keep the open note in step with the route: navigating to a different note's
+  // page (e.g. selecting another one from the list) opens that note here.
+  $effect(() => {
+    const selected = idFromPath(location.path);
+    if (selected) activeId = selected;
+  });
   let mode = $state("read"); // read | edit | new
   let draft = $state("");
   let confirming = $state(false);

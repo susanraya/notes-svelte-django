@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { loadNotes } from "@/lib/notes";
+import { createNote, loadNotes } from "@/lib/notes";
+import { go } from "@/lib/router.svelte";
 
 import Note from "./Note.svelte";
 
@@ -11,9 +12,23 @@ vi.mock("@/lib/navigate", () => ({ useNavigate: () => () => {} }));
 beforeEach(() => {
   window.localStorage.clear();
   vi.useRealTimers();
+  go("/note", true);
 });
 
 describe("Note screen", () => {
+  it("[AC-008] shows the full plain-text content of the note selected from the list", async () => {
+    createNote("First note, picked second");
+    const selected = createNote("Second note, the one the user actually selected")!;
+
+    go(`/note/${selected.id}`, true);
+    render(Note);
+    await tick();
+
+    expect(
+      screen.getAllByText("Second note, the one the user actually selected").length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryAllByText("First note, picked second")).toHaveLength(0);
+  });
   it("[AC-003] does not save an empty note when a new note is left without text", async () => {
     render(Note);
     await tick();
