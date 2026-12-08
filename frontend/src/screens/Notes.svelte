@@ -2,7 +2,7 @@
   import { Badge, Button, Empty, Icon, Input, Label, Textarea } from "@/lib/ui";
   import { brand } from "@/lib/brand";
   import { useNavigate } from "@/lib/navigate";
-  import { createNote as persistNote, loadNotes } from "@/lib/notesStorage";
+  import { createNote as persistNote, loadNotes, searchNotes } from "@/lib/notesStorage";
   import { SvelteSet } from "svelte/reactivity";
 
   const navigate = useNavigate();
@@ -62,7 +62,7 @@
 
   const live = $derived(viewState === "firstuse" ? [] : notes);
   const q = $derived(query.trim().toLowerCase());
-  const filtered = $derived(q ? live.filter((n) => n.content.toLowerCase().includes(q)) : live);
+  const filtered = $derived(searchNotes(live, query));
 
   const items = $derived(
     filtered.map((n) => ({

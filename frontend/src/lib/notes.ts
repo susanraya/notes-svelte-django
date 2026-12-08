@@ -88,3 +88,12 @@ export function updateNote(id: string, content: string): Note | null {
 export function deleteNote(id: string): void {
   persist(loadNotes().filter((n) => n.id !== id));
 }
+
+// AC-009 + AC-010 + AC-011: a simple, case-insensitive text match against a note's
+// content, with no advanced filters. An empty (or whitespace-only) query is treated as
+// "no search": every note is returned, unfiltered, restoring the full list.
+export function searchNotes(notes: Note[], query: string): Note[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return notes;
+  return notes.filter((n) => n.content.toLowerCase().includes(q));
+}
