@@ -16,9 +16,18 @@
   --brand-bg: #ffffff;
 }
 
+html,
 body {
   background: var(--brand-background);
   color: var(--brand-fg);
   font-family: var(--brand-font-body);
   -webkit-font-smoothing: antialiased;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Fits phones and desktops alike: nothing forces a wider box than the viewport. */
+* {
+  min-width: 0;
 }
