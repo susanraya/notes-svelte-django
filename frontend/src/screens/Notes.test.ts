@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { loadNotes } from "@/lib/notes";
+import { createNote, loadNotes } from "@/lib/notes";
 
 import Notes from "./Notes.svelte";
 
@@ -13,6 +13,29 @@ beforeEach(() => {
 });
 
 describe("My Notes screen", () => {
+  it("[AC-006] shows each saved note in the list so they can be told apart", async () => {
+    createNote("Dentist moved to Thursday 15:30");
+    createNote("Pick up train tickets at the station");
+    render(Notes);
+    await tick();
+
+    expect(screen.getAllByText("Dentist moved to Thursday 15:30").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Pick up train tickets at the station").length).toBeGreaterThan(0);
+    expect(screen.getByText("2 saved")).toBeInTheDocument();
+  });
+
+  it("[AC-007] shows an empty state with creation guidance when there are no notes", async () => {
+    render(Notes);
+    await tick();
+
+    expect(screen.getByText("Nothing saved yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Your notes will sit here, newest first. Write the first one in the box above and it is kept on this device.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("[AC-001] shows a newly created note with its text in the list", async () => {
     render(Notes);
     await tick();
