@@ -167,6 +167,48 @@ describe("Note screen", () => {
     expect(loadNotes()).toHaveLength(0);
   });
 
+  it("[AC-012] removes a saved note from the list and from storage once the deletion is confirmed", async () => {
+    const note = createNote("Note to be deleted")!;
+    createNote("Another note that stays");
+
+    go(`/note/${note.id}`, true);
+    render(Note);
+    await tick();
+
+    screen.getByRole("button", { name: /^delete$/i }).click();
+    await tick();
+
+    screen.getByRole("button", { name: /^delete note$/i }).click();
+    await tick();
+
+    const stored = loadNotes();
+    expect(stored).toHaveLength(1);
+    expect(stored.some((n) => n.id === note.id)).toBe(false);
+    expect(screen.queryAllByText("Note to be deleted")).toHaveLength(0);
+  });
+
+  it("[AC-013] keeps the note unchanged when the deletion is cancelled", async () => {
+    const note = createNote("Note to keep")!;
+
+    go(`/note/${note.id}`, true);
+    render(Note);
+    await tick();
+
+    screen.getByRole("button", { name: /^delete$/i }).click();
+    await tick();
+
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+
+    screen.getByRole("button", { name: /keep note/i }).click();
+    await tick();
+
+    const stored = loadNotes();
+    expect(stored).toHaveLength(1);
+    expect(stored[0].id).toBe(note.id);
+    expect(stored[0].content).toBe("Note to keep");
+    expect(screen.getAllByText("Note to keep").length).toBeGreaterThan(0);
+  });
+
   it("[AC-005] lets the user go back to the text instead of losing the emptied edit", async () => {
     render(Note);
     await tick();

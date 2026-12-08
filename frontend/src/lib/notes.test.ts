@@ -76,10 +76,33 @@ describe("notes storage", () => {
     expect(loadNotes()[0].content).toBe("edited text");
   });
 
-  it("deletes a note from storage", () => {
+  it("[AC-012] deletes a note from storage so it is no longer kept on the device", () => {
     const note = createNote("to be removed")!;
     deleteNote(note.id);
     expect(loadNotes()).toHaveLength(0);
+  });
+
+  it("[AC-012] removes only the deleted note, leaving the others as they were", () => {
+    const kept = createNote("keep this one")!;
+    const removed = createNote("remove this one")!;
+
+    deleteNote(removed.id);
+
+    const stored = loadNotes();
+    expect(stored).toHaveLength(1);
+    expect(stored[0].id).toBe(kept.id);
+    expect(stored[0].content).toBe("keep this one");
+  });
+
+  it("[AC-013] leaves every note untouched when no deletion is made", () => {
+    const note = createNote("unchanged note")!;
+
+    // "Cancel" at the storage level is simply never calling deleteNote: the note's
+    // content and timestamps are exactly as they were saved.
+    const stored = loadNotes();
+
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toEqual(note);
   });
 
   it("[AC-009] returns only the notes whose text contains the typed word, as a simple match", () => {
