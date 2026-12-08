@@ -73,4 +73,120 @@ describe("Note screen", () => {
     expect(stored).toHaveLength(1);
     expect(stored[0].content).toBe("# Heading\n**bold** and _italic_");
   });
+
+  it("[AC-004] edits an existing note's text and shows the updated text the next time it is viewed", async () => {
+    render(Note);
+    await tick();
+
+    screen.getAllByRole("button", { name: /write a note/i })[0].click();
+    await tick();
+
+    const textarea = screen.getByLabelText("Note text") as HTMLTextAreaElement;
+    textarea.value = "Original note text";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick();
+
+    screen.getByRole("button", { name: /save note/i }).click();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await tick();
+
+    expect(loadNotes()[0].content).toBe("Original note text");
+
+    screen.getByRole("button", { name: /edit note/i }).click();
+    await tick();
+
+    const editTextarea = screen.getByLabelText("Note text") as HTMLTextAreaElement;
+    editTextarea.value = "Updated note text";
+    editTextarea.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick();
+
+    screen.getByRole("button", { name: /save changes/i }).click();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await tick();
+
+    const stored = loadNotes();
+    expect(stored).toHaveLength(1);
+    expect(stored[0].content).toBe("Updated note text");
+    expect(screen.getAllByText("Updated note text").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-005] prompts instead of saving a broken entry when all text is removed from an existing note", async () => {
+    render(Note);
+    await tick();
+
+    screen.getAllByRole("button", { name: /write a note/i })[0].click();
+    await tick();
+
+    const textarea = screen.getByLabelText("Note text") as HTMLTextAreaElement;
+    textarea.value = "Text that will be emptied";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick();
+
+    screen.getByRole("button", { name: /save note/i }).click();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await tick();
+
+    expect(loadNotes()).toHaveLength(1);
+
+    screen.getByRole("button", { name: /edit note/i }).click();
+    await tick();
+
+    const editTextarea = screen.getByLabelText("Note text") as HTMLTextAreaElement;
+    editTextarea.value = "   ";
+    editTextarea.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick();
+
+    screen.getByRole("button", { name: /save changes/i }).click();
+    await tick();
+
+    expect(screen.getByText("This note has no text left")).toBeTruthy();
+    // the existing note's saved content is untouched: no broken, half-saved entry
+    expect(loadNotes()).toHaveLength(1);
+    expect(loadNotes()[0].content).toBe("Text that will be emptied");
+
+    screen.getByRole("button", { name: /delete this note/i }).click();
+    await tick();
+    screen.getByRole("button", { name: /^delete note$/i }).click();
+    await tick();
+
+    expect(loadNotes()).toHaveLength(0);
+  });
+
+  it("[AC-005] lets the user go back to the text instead of losing the emptied edit", async () => {
+    render(Note);
+    await tick();
+
+    screen.getAllByRole("button", { name: /write a note/i })[0].click();
+    await tick();
+
+    const textarea = screen.getByLabelText("Note text") as HTMLTextAreaElement;
+    textarea.value = "Keep this note alive";
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick();
+
+    screen.getByRole("button", { name: /save note/i }).click();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await tick();
+
+    screen.getByRole("button", { name: /edit note/i }).click();
+    await tick();
+
+    const editTextarea = screen.getByLabelText("Note text") as HTMLTextAreaElement;
+    editTextarea.value = "";
+    editTextarea.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick();
+
+    screen.getByRole("button", { name: /save changes/i }).click();
+    await tick();
+
+    expect(screen.getByText("This note has no text left")).toBeTruthy();
+
+    screen.getByRole("button", { name: /back to the text/i }).click();
+    await tick();
+
+    // still editing, nothing was persisted as a broken entry
+    expect(screen.getByLabelText("Note text")).toBeTruthy();
+    expect(loadNotes()).toHaveLength(1);
+    expect(loadNotes()[0].content).toBe("Keep this note alive");
+  });
 });
