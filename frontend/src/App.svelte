@@ -41,15 +41,18 @@
 {#if current?.bare}
   <current.component />
 {:else if current}
-  <div class="flex min-h-screen">
+  <div class="flex min-h-screen w-full flex-col sm:flex-row">
     <aside
-      class="w-56 shrink-0 border-r p-4"
+      class="w-full shrink-0 border-b p-3 sm:w-56 sm:border-b-0 sm:border-r sm:p-4"
       style="background-color: var(--brand-surface); border-color: var(--brand-border)"
     >
-      <p class="mb-4 px-3 text-sm font-semibold" style="font-family: var(--brand-font-heading)">
+      <p
+        class="mb-2 px-3 text-sm font-semibold sm:mb-4"
+        style="font-family: var(--brand-font-heading)"
+      >
         notes svelte django
       </p>
-      <nav aria-label="App menu" class="flex flex-col gap-1">
+      <nav aria-label="App menu" class="flex flex-row flex-wrap gap-1 sm:flex-col">
         <a href="/notes" class={linkClass("/notes")} onclick={(event) => follow(event, "/notes")}>
           My Notes
         </a>
@@ -61,7 +64,7 @@
         </a>
       </nav>
     </aside>
-    <main class="flex-1 overflow-auto">
+    <main class="min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
       <current.component />
     </main>
   </div>

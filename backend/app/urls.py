@@ -2,5 +2,9 @@
 
 from django.urls import path
 
+from app.api.api import healthz, root
+
 urlpatterns = [
+    path("", root),
+    path("healthz", healthz),
 ]

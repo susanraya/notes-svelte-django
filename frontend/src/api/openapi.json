@@ -1,0 +1,56 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "notes svelte django",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/": {
+            "get": {
+                "operationId": "get_root",
+                "description": "GET: Serves the built Svelte SPA app shell to the browser. All note features run client-side after load.\n\nNo sign-in, account creation or payment step gates this response or anything\nthe client does afterwards (AC-019, NFR-004, NFR-006): the app is single-user\nand the shell is handed over unconditionally to every request.",
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/healthz": {
+            "get": {
+                "operationId": "get_healthz",
+                "description": "GET: Liveness/health check for the Django delivery service. Returns a simple status payload; touches no note data.",
+                "tags": [
+                    "healthz"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        }
+    },
+    "components": {}
+}

@@ -1,72 +1,27 @@
 <script>
-  /* eslint-disable @typescript-eslint/no-unused-vars -- generated imports, matched generously */
   import { Badge, Button, Empty, Icon, Input, Label, Textarea } from "@/lib/ui";
   import { brand } from "@/lib/brand";
   import { useNavigate } from "@/lib/navigate";
+  import { createNote as persistNote, loadNotes } from "@/lib/notesStorage";
+  import { SvelteSet } from "svelte/reactivity";
 
   const navigate = useNavigate();
 
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const TODAY = "2026-12-08";
-
-  const SEED_NOTES = [
-    {
-      id: "n-19",
-      content:
-        "Bike shop on Lindower Str. closes at 18:00.\nRear brake pads, and ask whether they still stock 700x35 tyres before Saturday.",
-      created_at: "2026-12-08T08:51:00",
-      updated_at: "2026-12-08T09:14:00",
-    },
-    {
-      id: "n-18",
-      content:
-        "Sourdough, the loaf that actually worked\n420g water, 500g flour, 100g starter, 10g salt. Stretch and fold every 30 minutes for two hours, then fridge overnight.",
-      created_at: "2026-12-07T19:40:00",
-      updated_at: "2026-12-07T21:05:00",
-    },
-    {
-      id: "n-17",
-      content:
-        "Call Mum back about Sunday.\nShe said 13:00 but the train from Hamburg gets in at 12:40, so that is cutting it close. Suggest 14:00 instead.",
-      created_at: "2026-12-07T11:02:00",
-      updated_at: "2026-12-07T11:02:00",
-    },
-    {
-      id: "n-16",
-      content:
-        "Books to find\nThe Dispossessed. A Month in the Country. Hav. The second one is out of print, try the stall at Boxhagener Platz on Sunday morning.",
-      created_at: "2026-12-05T16:28:00",
-      updated_at: "2026-12-05T16:33:00",
-    },
-    {
-      id: "n-15",
-      content:
-        "Router reset, written down this time\nHold the pin in for 10 seconds and wait for the light to stop blinking. The network name is on the sticker underneath.",
-      created_at: "2026-12-04T22:11:00",
-      updated_at: "2026-12-04T22:11:00",
-    },
-    {
-      id: "n-14",
-      content:
-        "Interview notes, Thursday\nThey want someone who can carry the migration alone. Ask about the on-call rota and who owns the Django side after Ravi leaves.",
-      created_at: "2026-12-03T09:55:00",
-      updated_at: "2026-12-03T17:20:00",
-    },
-    {
-      id: "n-13",
-      content:
-        "Plant watering while I am away\nThe fig gets water on Saturdays, the monstera every ten days. The one in the bathroom needs nothing until February.",
-      created_at: "2026-12-01T07:46:00",
-      updated_at: "2026-12-01T07:46:00",
-    },
-    {
-      id: "n-12",
-      content:
-        "Flat deposit: 1,450 EUR, transferred 14 November.\nKeep the bank confirmation until the handover protocol is signed by both of us.",
-      created_at: "2026-11-28T13:09:00",
-      updated_at: "2026-11-30T10:17:00",
-    },
+  const MONTHS = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
   ];
+  const TODAY = "2026-12-08";
 
   const PREVIEW_STATES = [
     { key: "ready", label: "notes saved" },
@@ -93,7 +48,8 @@
     return "Edited " + Number(parts[2]) + " " + MONTHS[Number(parts[1]) - 1] + ", " + time;
   }
 
-  let notes = $state(SEED_NOTES);
+  let notes = $state(loadNotes());
+  let freshIds = new SvelteSet();
   let query = $state("");
   let viewState = $state("ready");
   let blank = $state(false);
@@ -114,23 +70,21 @@
       title: titleOf(n.content),
       subtitle: bodyOf(n.content),
       meta: stamp(n.updated_at),
-      badge: n.fresh ? "New" : undefined,
-    }))
+      badge: freshIds.has(n.id) ? "New" : undefined,
+    })),
   );
 
   function createNote(values) {
-    const text = (values && values.content ? values.content : "").replace(/\s+$/, "");
-    if (!text.trim()) {
+    const text = values && values.content ? values.content : "";
+    const created = persistNote(text);
+    if (!created) {
       blank = true;
       saved = false;
       return;
     }
     blank = false;
-    const now = new Date().toISOString().slice(0, 16);
-    notes = [
-      { id: "n-" + (20 + notes.length), content: text, created_at: now, updated_at: now, fresh: true },
-      ...notes,
-    ];
+    freshIds.add(created.id);
+    notes = [created, ...notes];
     if (viewState === "firstuse") viewState = "ready";
     draft = "";
     saved = true;
@@ -178,7 +132,8 @@
       Write it down
     </h2>
     <p class="mt-1 mb-4 text-[14px]" style="color: {brand.neutralColor}">
-      Only the text is kept. Markdown symbols stay as typed, and images or attachments are not stored.
+      Only the text is kept. Markdown symbols stay as typed, and images or attachments are not
+      stored.
     </p>
 
     <form
@@ -225,7 +180,10 @@
       <h2 id="list-heading" class="text-[21px]" style="font-family: {brand.fontHeading}">
         Saved notes
       </h2>
-      <p class="text-[13px]" style="color: {brand.neutralColor}; font-variant-numeric: tabular-nums">
+      <p
+        class="text-[13px]"
+        style="color: {brand.neutralColor}; font-variant-numeric: tabular-nums"
+      >
         {#if viewState === "loading"}
           Reading this browser's storage
         {:else if viewState === "error"}
@@ -288,11 +246,14 @@
             This browser would not open your notes
           </h3>
           <p class="mt-2 max-w-[60ch] text-[14px]" style="color: {brand.neutralColor}">
-            Site data is blocked for this page, so the list cannot be read. Your notes are still on the device.
-            Allow site data in the browser settings, then read them again. What you typed above is kept.
+            Site data is blocked for this page, so the list cannot be read. Your notes are still on
+            the device. Allow site data in the browser settings, then read them again. What you
+            typed above is kept.
           </p>
           <div class="mt-4 flex flex-wrap gap-2">
-            <Button onclick={() => (viewState = "ready")} class="min-h-[44px]">Read notes again</Button>
+            <Button onclick={() => (viewState = "ready")} class="min-h-[44px]"
+              >Read notes again</Button
+            >
             <Button variant="secondary" onclick={() => navigate("help")} class="min-h-[44px]">
               How this works
             </Button>
@@ -338,7 +299,10 @@
                         <Badge>{item.badge}</Badge>
                       {/if}
                     </span>
-                    <span class="mt-1 block truncate text-[14px]" style="color: {brand.neutralColor}">
+                    <span
+                      class="mt-1 block truncate text-[14px]"
+                      style="color: {brand.neutralColor}"
+                    >
                       {item.subtitle}
                     </span>
                     <span
@@ -369,14 +333,18 @@
   <footer class="mt-10 pt-6" style="border-top: 1px solid {line}">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <p class="max-w-[62ch] text-[14px]" style="color: {brand.neutralColor}">
-        Notes are written to this browser on this device only. There is no sign-in, no sync and no copy on a
-        server, so clearing browser data clears the notes. Open a note to read, change or delete it.
+        Notes are written to this browser on this device only. There is no sign-in, no sync and no
+        copy on a server, so clearing browser data clears the notes. Open a note to read, change or
+        delete it.
       </p>
       <Button variant="secondary" onclick={() => navigate("help")} class="min-h-[44px]">
         <Icon name="FileText" class="h-4 w-4" aria-hidden="true" /> How this works
       </Button>
     </div>
-    <div class="mt-6 flex flex-wrap items-center gap-2 text-[13px]" style="color: {brand.neutralColor}">
+    <div
+      class="mt-6 flex flex-wrap items-center gap-2 text-[13px]"
+      style="color: {brand.neutralColor}"
+    >
       <span>Preview this screen as:</span>
       {#each PREVIEW_STATES as s (s.key)}
         <button
